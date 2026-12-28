@@ -133,6 +133,10 @@ class MatrixTests(unittest.TestCase):
         self.assertTrue(self.check([a, b])["passes_declared_checks"])
         self.assertFalse(self.check([a, self.row(0x17, 3)])["passes_declared_checks"])
 
+    def test_matching_labels_do_not_establish_a_pci_address(self):
+        rows = [self.row(0x17), self.row(0x19, bdf="gpu-1")]
+        self.assertFalse(self.check(rows)["passes_declared_checks"])
+
     def test_parity_report_reuse_rejected_even_with_matching_bdf(self):
         a = self.row(0x17, bdf="0000:01:00.0")
         b = self.row(0x19, bdf="0000:01:00.0")

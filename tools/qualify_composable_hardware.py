@@ -18,6 +18,8 @@ from compare_performance_evidence import STRUCTURED, compare, verify_artifacts
 
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 COMMIT = re.compile(r"[0-9a-f]{40}\Z")
+# Match the hardware first-open producer's --pci input.
+BDF = re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]")
 
 
 def checked_report(root, ref):
@@ -99,11 +101,13 @@ def qualify(matrix, directory):
                 reasons.append("first-open source revision binding missing or mismatched")
             if row.get("parity_candidate_commit") != commit or row.get("parity_module_sha256") != module:
                 reasons.append("parity revision/module binding missing or mismatched")
+            pci = first.get("pci")
             if (any(parity.get(k) is not True for k in ("passed", "clean_unload", "cleanup_ok", "healthy_after", "no_new_oops"))
                 or parity.get("diffs") != []
                 or not isinstance(parity.get("rust_result"), dict)
                 or parity["rust_result"].get("passed") is not True
-                or not first.get("pci") or parity.get("rust_bdf") != first["pci"]):
+                or not isinstance(pci, str) or not BDF.fullmatch(pci)
+                or parity.get("rust_bdf") != pci):
                 reasons.append("parity/lifecycle/identity gate failed")
             comparison = compare(perf)
             verify_artifacts(perf, root)
@@ -114,7 +118,7 @@ def qualify(matrix, directory):
                 reasons.extend(comparison["blockers"])
             environment = comparison["environment"]
             if (environment.get("chip") != f"0x{arch << 4 | impl:03x}"
-                or environment.get("gpu_id") != first.get("pci")
+                or environment.get("gpu_id") != pci
                 or environment.get("kernel") != first.get("kernel")
                 or comparison["driver_versions"][1] != commit):
                 reasons.append("performance chip/device/kernel/revision mismatch")
