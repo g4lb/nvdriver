@@ -126,6 +126,16 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(result["content_checked_gate_blockers"],
                          ["build receipts not checked for every architecture"])
 
+    def test_report_symlink_loop_blocks_only_its_row(self):
+        a, b = self.row(0x17), self.row(0x19)
+        loop = self.root / "loop.json"
+        loop.symlink_to(loop.name)
+        b["first_open"]["path"] = loop.name
+        result = self.check([a, b])
+        self.assertEqual(result["rows"][0]["blockers"], [])
+        self.assertIn(loop.name, result["rows"][1]["blockers"][0])
+        self.assertFalse(result["passes_declared_checks"])
+
     def test_two_architectures_required(self):
         a, b = self.row(0x17), self.row(0x19)
         self.assertFalse(self.check([])["passes_declared_checks"])

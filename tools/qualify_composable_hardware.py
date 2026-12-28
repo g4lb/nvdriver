@@ -28,7 +28,11 @@ def checked_report(root, ref):
         raise ValueError("expected a relative report path")
     if not isinstance(digest, str) or not HEX.fullmatch(digest):
         raise ValueError("report SHA256 required")
-    path = (root / name).resolve(strict=True)
+    try:
+        path = (root / name).resolve(strict=True)
+    except RuntimeError as exc:
+        # Before Python 3.13, pathlib reports symlink loops as RuntimeError.
+        raise ValueError(f"{name}: {exc}") from exc
     if not path.is_relative_to(root) or not path.is_file():
         raise ValueError("report outside evidence directory")
     raw = path.read_bytes()
