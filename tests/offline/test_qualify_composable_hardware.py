@@ -74,6 +74,14 @@ class MatrixTests(unittest.TestCase):
                                      "sha256": hashlib.sha256(raw).hexdigest()}
                 self.assertFalse(self.check([a, row])["passes_declared_checks"])
 
+    def test_first_open_errno_requires_integer_zero_when_present(self):
+        a, b = self.row(0x17), self.row(0x19)
+        first = json.loads((self.root / b["first_open"]["path"]).read_bytes())
+        for value, passes in ((0, True), (False, False), (0.0, False)):
+            with self.subTest(value=value, kind=type(value)):
+                b["first_open"] = self.report("errno.json", {**first, "first_open_errno": value})
+                self.assertEqual(self.check([a, b])["passes_declared_checks"], passes)
+
     def test_structured_performance_coverage_and_mismatch(self):
         rows = [self.row(0x17), self.row(0x19)]
         self.assertFalse(self.check(rows)["all_performance_capture_contents_checked"])

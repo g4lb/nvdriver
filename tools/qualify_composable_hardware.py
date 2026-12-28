@@ -81,10 +81,11 @@ def qualify(matrix, directory):
                 validate_build(receipt, root, commit, module, first.get("kernel"))
                 build_checked += 1
             # A diagnostic run that expected ENOTSUP can legitimately have passed=true.
+            first_open_errno = first.get("first_open_errno", 0)
             if (first.get("evidence_category") != "replacement hardware execution"
                 or first.get("passed") is not True
                 or first.get("first_open") != "succeeded"
-                or first.get("first_open_errno", 0) != 0
+                or type(first_open_errno) is not int or first_open_errno != 0
                 or first.get("driver_after_load") != "nvidia_rs"
                 or first.get("effective_runtime_engines") is not True):
                 reasons.append("successful replacement-driver first open not observed")
