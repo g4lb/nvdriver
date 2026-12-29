@@ -440,8 +440,15 @@ class DebianPackagingTests(unittest.TestCase):
                 self.assertIn(expected_path, contents)
             extract_dir = build_root / "extract"
             _run(["dpkg-deb", "-x", str(debs[0]), str(extract_dir)], check=True)
+            source_dir = extract_dir / f"usr/src/nvdriver-{version}"
+            for name in ("kernel-open/compat_probes.mk", "utils.mk", "version.mk"):
+                include = source_dir / name
+                self.assertTrue(
+                    include.is_file() and include.stat().st_size > 0,
+                    f"missing or empty required DKMS include: {include}",
+                )
             packaged_dkms = _parse_kv_file(
-                (extract_dir / f"usr/src/nvdriver-{version}/dkms.conf").read_text(encoding="utf-8")
+                (source_dir / "dkms.conf").read_text(encoding="utf-8")
             )
             self.assertEqual(packaged_dkms["PACKAGE_VERSION"], f'"{version}"')
             packaged_udev = (
