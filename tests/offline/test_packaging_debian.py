@@ -141,13 +141,16 @@ class DebianPackagingTests(unittest.TestCase):
         self.assertEqual(len(paragraphs), 2)
         src, pkg = paragraphs
         self.assertEqual(src["Source"], "nvdriver")
-        self.assertIn("dh-sequence-dkms", src["Build-Depends"])
-        self.assertIn("debhelper-compat (= 13)", src["Build-Depends"])
+        build_dependencies = {" ".join(clause.split()) for clause in src["Build-Depends"].split(",")}
+        self.assertIn("dh-sequence-dkms", build_dependencies)
+        self.assertIn("debhelper-compat (= 13)", build_dependencies)
         self.assertEqual(pkg["Package"], "nvdriver-dkms")
         archs = pkg["Architecture"].split()
         self.assertIn("amd64", archs)
         self.assertIn("arm64", archs)
-        self.assertIn("dkms", pkg["Depends"])
+        runtime_dependencies = {clause.strip() for clause in pkg["Depends"].split(",")}
+        for dependency in ("dkms", "build-essential", "binutils", "kmod", "python3"):
+            self.assertIn(dependency, runtime_dependencies, f"missing binary Depends: {dependency}")
 
     def test_rules_executable_tabs_and_required_sources(self) -> None:
         rules_path = DEB_DIR / "rules"
