@@ -460,6 +460,7 @@ class DebianPackagingTests(unittest.TestCase):
                 (source_dir / "dkms.conf").read_text(encoding="utf-8")
             )
             self.assertEqual(packaged_dkms["PACKAGE_VERSION"], f'"{version}"')
+            self.assertEqual(packaged_dkms["MAKE[0]"], root_dkms["MAKE[0]"])
             packaged_udev = (
                 extract_dir / "usr/lib/udev/rules.d/70-nvdriver.rules"
             ).read_text(encoding="utf-8")
