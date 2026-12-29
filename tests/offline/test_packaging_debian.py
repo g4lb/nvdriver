@@ -373,6 +373,14 @@ class DebianPackagingTests(unittest.TestCase):
                 else:
                     shutil.copy2(src, dst)
             shutil.copytree(DEB_DIR, src_dir / "debian", symlinks=True)
+            # Add a prerequisite to the copied rules; the existing dh recipe still runs.
+            with (src_dir / "debian/rules").open("a", encoding="utf-8") as rules:
+                rules.write(
+                    "\n.PHONY: record-test-host-arch\n"
+                    "binary: record-test-host-arch\n"
+                    "record-test-host-arch:\n"
+                    '\tprintf "%s\\n" "$$DEB_HOST_ARCH" > ../build-host-arch\n'
+                )
             _run(
                 ["dpkg-buildpackage", "-b", "-us", "-uc"],
                 cwd=src_dir,
@@ -382,6 +390,29 @@ class DebianPackagingTests(unittest.TestCase):
             )
             debs = list(build_root.glob("nvdriver-dkms_*.deb"))
             self.assertEqual(len(debs), 1, f"expected one built .deb, got {debs}")
+            host_arch = (build_root / "build-host-arch").read_text(encoding="utf-8").strip()
+            self.assertTrue(host_arch, "dpkg-buildpackage did not export DEB_HOST_ARCH")
+            package_arch = _run(
+                ["dpkg-deb", "-f", str(debs[0]), "Architecture"],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+            self.assertEqual(package_arch, host_arch, f"Architecture of {debs[0].name}")
+            changelog_version = _run(
+                ["dpkg-parsechangelog", "-S", "Version"],
+                cwd=src_dir,
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+            package_version = _run(
+                ["dpkg-deb", "-f", str(debs[0]), "Version"],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+            self.assertEqual(package_version, changelog_version, f"Version of {debs[0].name}")
             contents = _run(
                 ["dpkg-deb", "-c", str(debs[0])],
                 check=True,
