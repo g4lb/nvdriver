@@ -27,7 +27,9 @@ pub const fn is_pri_error_word(v: u32) -> bool {
 /// `gpu::hbm_clock`.
 #[inline]
 pub const fn is_pri_fault_word(v: u32) -> bool {
-    is_bus_loss_word(v) || is_pri_error_word(v)
+    // Spelled out, not `is_bus_loss_word(v) || is_pri_error_word(v)`: the parity
+    // ledger (tools/build_parity_ledger.py `_PRI_FAULT_HELPER`) matches this body.
+    v == u32::MAX || (v & 0xfff0_0000) == 0xbad0_0000
 }
 
 /// Polls a register through `read` until `ready(word)` returns `true`.
