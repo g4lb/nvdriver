@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Static index for the R580 resource descriptor lookup by external class.
+//! Static index for the resource descriptor lookup by external class.
 //! Derive the index from the actual RESOURCES array.
 use crate::resources::{ResourceDescriptor, RESOURCES};
 
@@ -40,9 +40,10 @@ const fn index_by_class() -> [u16; SLOTS] {
 
 static BY_CLASS: [u16; SLOTS] = index_by_class();
 
-/// First descriptor of `class` in RESOURCES order, with no runtime allocation.
+/// First descriptor of `class` in RESOURCES order, with no runtime allocation. This is the only lookup
+/// implementation: `resources::lookup` (generated) and `abi::resource_in` both call it.
 #[inline]
-pub(super) fn first_by_class(class: u32) -> Option<&'static ResourceDescriptor> {
+pub(crate) fn first_by_class(class: u32) -> Option<&'static ResourceDescriptor> {
     // Keep the old linear search's cost for the first two entries (the root client first).
     let mut i = 0;
     while i < N.min(2) {
